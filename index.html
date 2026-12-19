@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruta a 100 kg — Seguimiento de Gonzalo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              emerald: '#10b981',
+              cyan: '#06b6d4',
+              dark: '#0f172a',
+              card: '#1e293b',
+              border: '#334155'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+    }
+    .progress-bar-fill {
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2));
+      border-color: rgba(16, 185, 129, 0.6);
+      color: #6ee7b7;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 sm:pb-12 selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification Container (No alerts!) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-2 sm:px-0"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-700">
+      <h3 id="modal-title" class="text-lg font-bold text-white mb-2">¿Confirmar acción?</h3>
+      <p id="modal-message" class="text-sm text-slate-300 mb-6">Esta acción no se puede deshacer.</p>
+      <div class="flex gap-3 justify-end">
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
+        <button id="modal-confirm" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Screen (Visible when signed out) -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border border-slate-700/80 relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-500/25">
+          <i data-lucide="target" class="w-8 h-8 text-slate-950 stroke-[2.5]"></i>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white mb-1">Ruta a 100 kg</h1>
+        <p class="text-base font-semibold text-emerald-400 mb-2">111.2 kg → 100.0 kg</p>
+        <p class="text-sm text-slate-400 mb-8">Inicia sesión con tu cuenta de Google para sincronizar tu peso, hábitos y progreso en la nube en todos tus dispositivos.</p>
+
+        <button id="google-signin-btn" onclick="signInWithGoogle()" class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-900 font-bold text-sm shadow-lg transition flex items-center justify-center gap-3">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continuar con Google</span>
+        </button>
+
+        <p id="login-error" class="hidden mt-4 text-xs text-rose-300 bg-rose-950/70 border border-rose-500/40 rounded-xl p-3"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container (Hidden until signed in) -->
+  <div id="app-container" class="hidden max-w-4xl mx-auto px-4 pt-6 sm:pt-8">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="target" class="w-6 h-6 text-slate-950 stroke-[2.5]"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Ruta a 100 kg</h1>
+          <p id="current-date-label" class="text-xs text-slate-400 capitalize"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 ml-auto">
+        <!-- Cloud sync badge -->
+        <div id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-[11px] font-medium text-slate-400">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-text">Conectando...</span>
+        </div>
+
+        <!-- User Profile & Sign Out -->
+        <div class="flex items-center gap-2 pl-2 border-l border-slate-800">
+          <img id="user-photo" src="" alt="Foto" class="w-8 h-8 rounded-full border border-slate-600 object-cover hidden">
+          <div id="user-initials" class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center">G</div>
+          <div class="hidden sm:block text-left">
+            <p id="user-name" class="text-xs font-semibold text-white leading-tight max-w-[120px] truncate">Usuario</p>
+            <button onclick="signOutUser()" class="text-[11px] text-rose-400 hover:text-rose-300 font-medium transition">Cerrar sesión</button>
+          </div>
+          <button onclick="signOutUser()" class="sm:hidden p-2 rounded-xl bg-slate-800 text-rose-400 hover:bg-slate-700 transition" title="Cerrar sesión">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Panel Superior de Resumen (KPIs) -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6 mb-6 shadow-xl relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-56 h-56 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-56 h-56 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 relative z-10">
+        <!-- Peso Actual -->
+        <div class="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-3.5 sm:p-4">
+          <span class="text-[11px] sm:text-xs font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="scale" class="w-3.5 h-3.5 text-cyan-400"></i> Peso Actual
+          </span>
+          <div class="mt-1.5 flex items-baseline gap-1">
+            <span id="kpi-current-weight" class="text-2xl sm:text-3xl font-extrabold text-white">111.2</span>
+            <span class="text-xs font-semibold text-slate-400">kg</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Inicio: 111.2 kg</p>
+        </div>
+
+        <!-- Peso Meta -->
+        <div class="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-3.5 sm:p-4">
+          <span class="text-[11px] sm:text-xs font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="flag" class="w-3.5 h-3.5 text-emerald-400"></i> Peso Meta
+          </span>
+          <div class="mt-1.5 flex items-baseline gap-1">
+            <span class="text-2xl sm:text-3xl font-extrabold text-emerald-400">100.0</span>
+            <span class="text-xs font-semibold text-emerald-500/70">kg</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Objetivo total: -11.2 kg</p>
+        </div>
+
+        <!-- Bajados / Restantes -->
+        <div class="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-3.5 sm:p-4">
+          <span class="text-[11px] sm:text-xs font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-cyan-400"></i> Bajado / Falta
+          </span>
+          <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+            <span id="kpi-lost-weight" class="text-xl sm:text-2xl font-extrabold text-cyan-300">0.0 kg</span>
+            <span class="text-xs text-slate-500">/</span>
+            <span id="kpi-remaining-weight" class="text-sm sm:text-base font-bold text-slate-300">11.2 kg</span>
+          </div>
+          <p id="kpi-progress-pct" class="text-[11px] text-emerald-400 font-medium mt-1">0% completado</p>
+        </div>
+
+        <!-- Fecha Estimada -->
+        <div class="bg-slate-900/60 border border-slate-700/60 rounded-2xl p-3.5 sm:p-4">
+          <span class="text-[11px] sm:text-xs font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-amber-400"></i> Meta Estimada
+          </span>
+          <div class="mt-1.5">
+            <span id="kpi-estimated-date" class="text-lg sm:text-xl font-extrabold text-white block leading-tight">Abr 2027</span>
+          </div>
+          <p id="kpi-estimated-weeks" class="text-[11px] text-slate-400 mt-1">~17 semanas restantes</p>
+        </div>
+      </div>
+
+      <!-- Barra de progreso global -->
+      <div class="relative z-10">
+        <div class="flex justify-between text-xs font-medium mb-1.5">
+          <span class="text-slate-400">111.2 kg (Inicio)</span>
+          <span id="global-bar-label" class="text-emerald-400 font-semibold">0.0% del camino</span>
+          <span class="text-emerald-400">100.0 kg (Meta)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80 p-0.5">
+          <div id="global-progress-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 progress-bar-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegación por Pestañas (Desktop) -->
+    <nav class="flex gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-6" role="tablist">
+      <button onclick="switchTab('hoy')" id="tab-btn-hoy" class="tab-btn tab-active flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold border border-transparent text-slate-400 hover:text-white transition">
+        <i data-lucide="flame" class="w-4 h-4"></i> Hoy
+      </button>
+      <button onclick="switchTab('progreso')" id="tab-btn-progreso" class="tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold border border-transparent text-slate-400 hover:text-white transition">
+        <i data-lucide="line-chart" class="w-4 h-4"></i> Progreso
+      </button>
+      <button onclick="switchTab('historial')" id="tab-btn-historial" class="tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold border border-transparent text-slate-400 hover:text-white transition">
+        <i data-lucide="history" class="w-4 h-4"></i> Historial
+      </button>
+    </nav>
+
+    <!-- ==================== PESTAÑA: HOY ==================== -->
+    <main id="tab-hoy" class="tab-content space-y-5">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 class="text-lg font-bold text-white">Tracker del día</h2>
+          <p class="text-xs text-slate-400">Suma tu avance rápido o ingresa valores exactos.</p>
+        </div>
+        <button onclick="confirmResetDaily()" class="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 border border-slate-700 hover:border-rose-500/40 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reiniciar día
+        </button>
+      </div>
+
+      <!-- Grid de 4 Trackers Principales -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- 1. Calorías -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                  <i data-lucide="utensils" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Calorías</h3>
+                  <p class="text-[11px] text-slate-400">Meta: 2,150 kcal</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <span id="val-calories" class="text-xl font-extrabold text-white">0</span>
+                <span class="text-xs text-slate-400">/ 2150</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-1">
+              <div id="bar-calories" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <p id="status-calories" class="text-[11px] text-slate-400 mb-4">Te quedan 2,150 kcal disponibles</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="updateDaily('calories', 100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-amber-300 border border-slate-700 transition">+100</button>
+              <button onclick="updateDaily('calories', 250)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-amber-300 border border-slate-700 transition">+250</button>
+              <button onclick="updateDaily('calories', 500)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-amber-300 border border-slate-700 transition">+500</button>
+              <button onclick="updateDaily('calories', -100)" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xs font-semibold text-slate-400 border border-slate-700/70 transition">-100</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="input-calories" type="number" inputmode="numeric" placeholder="Agregar manual (kcal)" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+              <button onclick="addManualDaily('calories', 'input-calories')" class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">Sumar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Proteína -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="beef" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Proteína</h3>
+                  <p class="text-[11px] text-slate-400">Meta: 160 g</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <span id="val-protein" class="text-xl font-extrabold text-white">0</span>
+                <span class="text-xs text-slate-400">/ 160 g</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-1">
+              <div id="bar-protein" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <p id="status-protein" class="text-[11px] text-slate-400 mb-4">Faltan 160 g para tu meta</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="updateDaily('protein', 10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-emerald-300 border border-slate-700 transition">+10g</button>
+              <button onclick="updateDaily('protein', 25)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-emerald-300 border border-slate-700 transition">+25g</button>
+              <button onclick="updateDaily('protein', 40)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-emerald-300 border border-slate-700 transition">+40g</button>
+              <button onclick="updateDaily('protein', -10)" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xs font-semibold text-slate-400 border border-slate-700/70 transition">-10g</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="input-protein" type="number" inputmode="numeric" placeholder="Agregar manual (g)" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+              <button onclick="addManualDaily('protein', 'input-protein')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition">Sumar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Agua -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+                  <i data-lucide="droplets" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Agua</h3>
+                  <p class="text-[11px] text-slate-400">Meta: 3.0 L</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <span id="val-water" class="text-xl font-extrabold text-white">0.00</span>
+                <span class="text-xs text-slate-400">/ 3.0 L</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-1">
+              <div id="bar-water" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-400 progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <p id="status-water" class="text-[11px] text-slate-400 mb-4">Faltan 3.00 L para tu meta</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="updateDaily('water', 0.25)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-cyan-300 border border-slate-700 transition">+0.25 L (Vaso)</button>
+            <button onclick="updateDaily('water', 0.5)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-cyan-300 border border-slate-700 transition">+0.50 L (Botella)</button>
+            <button onclick="updateDaily('water', -0.25)" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xs font-semibold text-slate-400 border border-slate-700/70 transition">-0.25 L</button>
+          </div>
+        </div>
+
+        <!-- 4. Pasos -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                  <i data-lucide="footprints" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Pasos Diarios</h3>
+                  <p class="text-[11px] text-slate-400">Meta: 9,000 pasos</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <span id="val-steps" class="text-xl font-extrabold text-white">0</span>
+                <span class="text-xs text-slate-400">/ 9,000</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-1">
+              <div id="bar-steps" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <p id="status-steps" class="text-[11px] text-slate-400 mb-4">Faltan 9,000 pasos para tu meta</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="updateDaily('steps', 1000)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-indigo-300 border border-slate-700 transition">+1,000</button>
+              <button onclick="updateDaily('steps', 2500)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-indigo-300 border border-slate-700 transition">+2,500</button>
+              <button onclick="updateDaily('steps', -1000)" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-xs font-semibold text-slate-400 border border-slate-700/70 transition">-1,000</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="input-steps" type="number" inputmode="numeric" placeholder="Agregar pasos exactos" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400">
+              <button onclick="addManualDaily('steps', 'input-steps')" class="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold transition">Sumar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist de Hábitos Clave -->
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i data-lucide="check-square" class="w-5 h-5 text-emerald-400"></i>
+            <h3 class="text-base font-bold text-white">Hábitos clave del día</h3>
+          </div>
+          <span id="habits-counter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0 / 4</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="habits-list">
+          <!-- Renderizado dinámicamente por JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== PESTAÑA: PROGRESO ==================== -->
+    <main id="tab-progreso" class="tab-content hidden space-y-5">
+      <!-- Formulario de Nueva Medición -->
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex items-center gap-2 mb-4">
+          <i data-lucide="plus-circle" class="w-5 h-5 text-cyan-400"></i>
+          <h2 class="text-base font-bold text-white">Registrar nueva medición</h2>
+        </div>
+
+        <form id="measurement-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="m-date" class="block text-xs font-medium text-slate-400 mb-1.5">Fecha</label>
+            <input id="m-date" type="date" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+          </div>
+          <div>
+            <label for="m-weight" class="block text-xs font-medium text-slate-400 mb-1.5">Peso (kg) *</label>
+            <input id="m-weight" type="number" step="0.1" min="50" max="250" inputmode="decimal" placeholder="Ej: 110.5" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+          </div>
+          <div>
+            <label for="m-waist" class="block text-xs font-medium text-slate-400 mb-1.5">Cintura (cm) <span class="text-slate-500">(opcional)</span></label>
+            <input id="m-waist" type="number" step="0.5" min="50" max="200" inputmode="decimal" placeholder="Ej: 112" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i> Guardar
+          </button>
+        </form>
+      </section>
+
+      <!-- Gráfico Interactivo (Chart.js) -->
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="trending-down" class="w-5 h-5 text-emerald-400"></i> Evolución del Peso
+            </h2>
+            <p class="text-xs text-slate-400">Línea punteada verde = Meta de 100.0 kg</p>
+          </div>
+        </div>
+        <div class="relative w-full h-64 sm:h-80">
+          <canvas id="weightChart"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== PESTAÑA: HISTORIAL ==================== -->
+    <main id="tab-historial" class="tab-content hidden space-y-5">
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Historial de mediciones</h2>
+            <p class="text-xs text-slate-400">Todas tus pesadas y medidas de cintura guardadas en tu dispositivo.</p>
+          </div>
+          <span id="records-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">1 registro</span>
+        </div>
+
+        <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700/80 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 pr-3 font-semibold">Fecha</th>
+                <th class="py-3 px-3 font-semibold">Peso</th>
+                <th class="py-3 px-3 font-semibold">Cintura</th>
+                <th class="py-3 px-3 font-semibold">Variación</th>
+                <th class="py-3 pl-3 font-semibold text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-800/80 text-sm">
+              <!-- Renderizado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    // =====================================================
+    // CONFIGURACIÓN DE FIREBASE DEL USUARIO
+    // =====================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBtY4RsyzOHI05Om-St79egEBEm-UqoOMY",
+      authDomain: "control-peso-10c66.firebaseapp.com",
+      projectId: "control-peso-10c66",
+      storageBucket: "control-peso-10c66.firebasestorage.app",
+      messagingSenderId: "16771032538",
+      appId: "1:16771032538:web:f0513b861c701c26b90ce3",
+      measurementId: "G-CTN3YE04NF"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    let currentUser = null;
+    let unsubscribeAppDoc = null;
+
+    const START_WEIGHT = 111.2;
+    const GOAL_WEIGHT = 100.0;
+    const WEEKLY_RATE = 0.65; // kg/semana
+
+    const TARGETS = {
+      calories: 2150,
+      protein: 160,
+      water: 3.0,
+      steps: 9000
+    };
+
+    const HABIT_DEFINITIONS = [
+      { id: 'protein', label: 'Meta de proteína cumplida', icon: 'beef', desc: '160 g para cuidar masa muscular' },
+      { id: 'water', label: 'Hidratación diaria', icon: 'droplets', desc: 'Al menos 3.0 L de agua' },
+      { id: 'steps', label: 'Pasos diarios', icon: 'footprints', desc: 'Llegar a 9,000 pasos' },
+      { id: 'training', label: 'Entrenamiento de fuerza', icon: 'dumbbell', desc: 'Pesas o rutina en casa' },
+      { id: 'sleep', label: '7+ horas de sueño', icon: 'moon', desc: 'Recuperación y control del cortisol' }
+    ];
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function createDefaultDaily(dateStr) {
+      return {
+        date: dateStr || getTodayISO(),
+        calories: 0,
+        protein: 0,
+        water: 0,
+        steps: 0,
+        habits: {
+          protein: false,
+          water: false,
+          steps: false,
+          training: false,
+          sleep: false
+        }
+      };
+    }
+
+    function createInitialUserData() {
+      const todayISO = getTodayISO();
+      return {
+        startWeight: START_WEIGHT,
+        goalWeight: GOAL_WEIGHT,
+        weighIns: [{ id: Date.now(), date: todayISO, weight: START_WEIGHT, waist: null }],
+        daily: createDefaultDaily(todayISO)
+      };
+    }
+
+    let state = {
+      startWeight: START_WEIGHT,
+      goalWeight: GOAL_WEIGHT,
+      daily: createDefaultDaily(getTodayISO()),
+      measurements: []
+    };
+
+    let weightChartInstance = null;
+    let confirmCallback = null;
+
+    // =====================================================
+    // AUTENTICACIÓN CON GOOGLE
+    // =====================================================
+    window.signInWithGoogle = async function() {
+      const errorEl = document.getElementById('login-error');
+      const btn = document.getElementById('google-signin-btn');
+      errorEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        console.error('Error al iniciar sesión con Google:', err);
+        let msg = 'No se pudo iniciar sesión con Google. Inténtalo nuevamente.';
+        if (err.code === 'auth/popup-blocked') {
+          msg = 'Tu navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes (popups) para este sitio y vuelve a intentarlo.';
+        } else if (err.code === 'auth/popup-closed-by-user') {
+          msg = 'Cerraste la ventana de inicio de sesión antes de completar el acceso.';
+        } else if (err.code === 'auth/unauthorized-domain') {
+          msg = 'Este dominio aún no está autorizado en Firebase Authentication (Configuración → Dominios autorizados).';
+        }
+        errorEl.textContent = msg;
+        errorEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    };
+
+    window.signOutUser = async function() {
+      try {
+        if (unsubscribeAppDoc) {
+          unsubscribeAppDoc();
+          unsubscribeAppDoc = null;
+        }
+        await signOut(auth);
+        showToast('Sesión cerrada');
+      } catch (err) {
+        console.error('Error cerrando sesión:', err);
+        showToast('No se pudo cerrar sesión', 'error');
+      }
+    };
+
+    function updateUserProfileUI(user) {
+      const nameEl = document.getElementById('user-name');
+      const photoEl = document.getElementById('user-photo');
+      const initialsEl = document.getElementById('user-initials');
+
+      const displayName = user.displayName || user.email || 'Usuario';
+      nameEl.textContent = displayName;
+
+      if (user.photoURL) {
+        photoEl.src = user.photoURL;
+        photoEl.classList.remove('hidden');
+        initialsEl.classList.add('hidden');
+      } else {
+        photoEl.classList.add('hidden');
+        initialsEl.classList.remove('hidden');
+        const initials = displayName
+          .split(' ')
+          .map(p => p[0])
+          .join('')
+          .substring(0, 2)
+          .toUpperCase();
+        initialsEl.textContent = initials || 'U';
+      }
+    }
+
+    // =====================================================
+    // ESTADO DE SINCRONIZACIÓN Y FIRESTORE (users/{uid}/data/app)
+    // =====================================================
+    function setSyncStatus(status, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      if (!dot || !text) return;
+
+      text.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full ';
+      if (status === 'synced') {
+        dot.className += 'bg-emerald-400';
+      } else if (status === 'syncing') {
+        dot.className += 'bg-amber-400 animate-pulse';
+      } else {
+        dot.className += 'bg-rose-500';
+      }
+    }
+
+    function subscribeToUserData(uid) {
+      if (unsubscribeAppDoc) unsubscribeAppDoc();
+
+      const appDocRef = doc(db, 'users', uid, 'data', 'app');
+      setSyncStatus('syncing', 'Conectando...');
+
+      unsubscribeAppDoc = onSnapshot(
+        appDocRef,
+        async (snap) => {
+          if (!snap.exists()) {
+            const initial = createInitialUserData();
+            try {
+              setSyncStatus('syncing', 'Guardando...');
+              await setDoc(appDocRef, initial);
+              setSyncStatus('synced', 'Sincronizado');
+            } catch (e) {
+              console.error('Error creando documento inicial:', e);
+              setSyncStatus('error', 'Error al guardar');
+            }
+            return;
+          }
+
+          const data = snap.data();
+          const todayISO = getTodayISO();
+          const incomingDaily = data.daily && data.daily.date === todayISO
+            ? data.daily
+            : createDefaultDaily(todayISO);
+
+          state = {
+            startWeight: typeof data.startWeight === 'number' ? data.startWeight : START_WEIGHT,
+            goalWeight: typeof data.goalWeight === 'number' ? data.goalWeight : GOAL_WEIGHT,
+            measurements: Array.isArray(data.weighIns) ? data.weighIns : [],
+            daily: {
+              ...createDefaultDaily(todayISO),
+              ...incomingDaily,
+              habits: {
+                ...createDefaultDaily(todayISO).habits,
+                ...(incomingDaily.habits || {})
+              }
+            }
+          };
+
+          renderKPIs();
+          renderDaily();
+          renderHabits();
+          renderHistory();
+          if (!document.getElementById('tab-progreso').classList.contains('hidden')) {
+            renderChart();
+          }
+          setSyncStatus('synced', 'Sincronizado');
+        },
+        (err) => {
+          console.error('Error escuchando Firestore:', err);
+          setSyncStatus('error', 'Error sync');
+          showToast('Error sincronizando con la nube', 'error');
+        }
+      );
+    }
+
+    async function saveAppDocToCloud() {
+      if (!currentUser) return;
+      try {
+        setSyncStatus('syncing', 'Guardando...');
+        const appDocRef = doc(db, 'users', currentUser.uid, 'data', 'app');
+        await setDoc(appDocRef, {
+          startWeight: state.startWeight,
+          goalWeight: state.goalWeight,
+          weighIns: state.measurements,
+          daily: state.daily
+        });
+        setSyncStatus('synced', 'Sincronizado');
+      } catch (e) {
+        console.error('Error guardando en Firestore:', e);
+        setSyncStatus('error', 'Error al guardar');
+        showToast('No se pudo guardar en la nube', 'error');
+      }
+    }
+
+    function initFirebaseAuth() {
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        const loginScreen = document.getElementById('login-screen');
+        const appContainer = document.getElementById('app-container');
+
+        if (user) {
+          loginScreen.classList.add('hidden');
+          appContainer.classList.remove('hidden');
+          updateUserProfileUI(user);
+          subscribeToUserData(user.uid);
+        } else {
+          if (unsubscribeAppDoc) {
+            unsubscribeAppDoc();
+            unsubscribeAppDoc = null;
+          }
+          loginScreen.classList.remove('hidden');
+          appContainer.classList.add('hidden');
+        }
+        lucide.createIcons();
+      });
+    }
+
+    function renderKPIs() {
+      const sorted = getSortedMeasurements();
+      const latest = sorted[sorted.length - 1];
+      const currentWeight = latest ? Number(latest.weight) : START_WEIGHT;
+
+      const totalToLose = START_WEIGHT - GOAL_WEIGHT;
+      const lost = Math.max(0, START_WEIGHT - currentWeight);
+      const remaining = Math.max(0, currentWeight - GOAL_WEIGHT);
+      const pct = Math.min(100, Math.max(0, (lost / totalToLose) * 100));
+
+      document.getElementById('kpi-current-weight').textContent = currentWeight.toFixed(1);
+      document.getElementById('kpi-lost-weight').textContent = `${lost.toFixed(1)} kg`;
+      document.getElementById('kpi-remaining-weight').textContent = `${remaining.toFixed(1)} kg`;
+      document.getElementById('kpi-progress-pct').textContent = `${pct.toFixed(0)}% completado`;
+      document.getElementById('global-bar-label').textContent = `${pct.toFixed(1)}% del camino`;
+      document.getElementById('global-progress-bar').style.width = `${pct}%`;
+
+      const weeksLeft = remaining > 0 ? remaining / WEEKLY_RATE : 0;
+      const estimatedDateEl = document.getElementById('kpi-estimated-date');
+      const estimatedWeeksEl = document.getElementById('kpi-estimated-weeks');
+
+      if (remaining <= 0) {
+        estimatedDateEl.textContent = '¡Meta lograda!';
+        estimatedWeeksEl.textContent = '¡Felicidades, Gonzalo!';
+      } else {
+        const estDate = new Date();
+        estDate.setDate(estDate.getDate() + Math.round(weeksLeft * 7));
+        const formatted = estDate.toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
+        estimatedDateEl.textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        estimatedWeeksEl.textContent = `~${Math.ceil(weeksLeft)} semanas restantes`;
+      }
+    }
+
+    // =====================================================
+    // TRACKER DIARIO
+    // =====================================================
+    window.updateDaily = function(field, delta) {
+      const current = Number(state.daily[field]) || 0;
+      let next = current + delta;
+      if (next < 0) next = 0;
+      if (field === 'water') {
+        next = Math.round(next * 100) / 100;
+      } else {
+        next = Math.round(next);
+      }
+      state.daily[field] = next;
+      renderDaily();
+      saveAppDocToCloud();
+    };
+
+    window.addManualDaily = function(field, inputId) {
+      const input = document.getElementById(inputId);
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val === 0) return;
+      window.updateDaily(field, val);
+      input.value = '';
+      showToast('Registro actualizado en la nube');
+    };
+
+    window.toggleHabit = function(habitId) {
+      state.daily.habits[habitId] = !state.daily.habits[habitId];
+      renderHabits();
+      saveAppDocToCloud();
+    };
+
+    window.confirmResetDaily = function() {
+      openConfirmModal(
+        'Reiniciar registro del día',
+        '¿Seguro que quieres volver a 0 las calorías, proteína, agua, pasos y hábitos de hoy?',
+        () => {
+          state.daily = createDefaultDaily(getTodayISO());
+          renderDaily();
+          renderHabits();
+          saveAppDocToCloud();
+          showToast('Registro diario reiniciado');
+        }
+      );
+    };
+
+    function renderDaily() {
+      const d = state.daily;
+
+      document.getElementById('val-calories').textContent = d.calories.toLocaleString('es-CL');
+      const calPct = Math.min(100, (d.calories / TARGETS.calories) * 100);
+      const calBar = document.getElementById('bar-calories');
+      calBar.style.width = `${calPct}%`;
+      const calLeft = TARGETS.calories - d.calories;
+      const calStatus = document.getElementById('status-calories');
+      if (calLeft >= 0) {
+        calStatus.textContent = `Te quedan ${calLeft.toLocaleString('es-CL')} kcal disponibles`;
+        calStatus.className = 'text-[11px] text-slate-400 mb-4';
+        calBar.className = 'h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 progress-bar-fill';
+      } else {
+        calStatus.textContent = `Sobre la meta por ${Math.abs(calLeft).toLocaleString('es-CL')} kcal`;
+        calStatus.className = 'text-[11px] text-rose-400 font-medium mb-4';
+        calBar.className = 'h-full rounded-full bg-rose-500 progress-bar-fill';
+      }
+
+      document.getElementById('val-protein').textContent = d.protein;
+      document.getElementById('bar-protein').style.width = `${Math.min(100, (d.protein / TARGETS.protein) * 100)}%`;
+      const protLeft = TARGETS.protein - d.protein;
+      const protStatus = document.getElementById('status-protein');
+      protStatus.textContent = protLeft > 0 ? `Faltan ${protLeft} g para tu meta` : '¡Meta de proteína cumplida! 💪';
+      protStatus.className = protLeft > 0 ? 'text-[11px] text-slate-400 mb-4' : 'text-[11px] text-emerald-400 font-medium mb-4';
+
+      document.getElementById('val-water').textContent = Number(d.water).toFixed(2);
+      document.getElementById('bar-water').style.width = `${Math.min(100, (d.water / TARGETS.water) * 100)}%`;
+      const waterLeft = Math.max(0, TARGETS.water - d.water);
+      const waterStatus = document.getElementById('status-water');
+      waterStatus.textContent = waterLeft > 0 ? `Faltan ${waterLeft.toFixed(2)} L para tu meta` : '¡Hidratación completada! 💧';
+      waterStatus.className = waterLeft > 0 ? 'text-[11px] text-slate-400 mb-4' : 'text-[11px] text-cyan-400 font-medium mb-4';
+
+      document.getElementById('val-steps').textContent = d.steps.toLocaleString('es-CL');
+      document.getElementById('bar-steps').style.width = `${Math.min(100, (d.steps / TARGETS.steps) * 100)}%`;
+      const stepsLeft = Math.max(0, TARGETS.steps - d.steps);
+      const stepsStatus = document.getElementById('status-steps');
+      stepsStatus.textContent = stepsLeft > 0 ? `Faltan ${stepsLeft.toLocaleString('es-CL')} pasos para tu meta` : '¡Meta de pasos cumplida! 🚶‍♂️';
+      stepsStatus.className = stepsLeft > 0 ? 'text-[11px] text-slate-400 mb-4' : 'text-[11px] text-indigo-300 font-medium mb-4';
+    }
+
+    function renderHabits() {
+      const container = document.getElementById('habits-list');
+      let completed = 0;
+      container.innerHTML = HABIT_DEFINITIONS.map(h => {
+        const checked = !!state.daily.habits[h.id];
+        if (checked) completed++;
+        return `
+          <button type="button" onclick="toggleHabit('${h.id}')" class="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border transition active:scale-[0.98] ${
+            checked
+              ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
+              : 'bg-slate-900/60 border-slate-700/70 text-slate-300 hover:border-slate-600'
+          }">
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border transition ${
+              checked
+                ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                : 'bg-slate-800 border-slate-600 text-transparent'
+            }">
+              <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold truncate ${checked ? 'text-emerald-200' : 'text-white'}">${h.label}</p>
+              <p class="text-[11px] text-slate-400 truncate">${h.desc}</p>
+            </div>
+            <i data-lucide="${h.icon}" class="w-4 h-4 shrink-0 ${checked ? 'text-emerald-400' : 'text-slate-500'}"></i>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('habits-counter').textContent = `${completed} / ${HABIT_DEFINITIONS.length}`;
+      lucide.createIcons({ nodes: [container] });
+    }
+
+    // =====================================================
+    // REGISTRO DE MEDICIONES E HISTORIAL (FIRESTORE)
+    // =====================================================
+    document.getElementById('measurement-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        showToast('Inicia sesión para guardar', 'error');
+        return;
+      }
+
+      const dateVal = document.getElementById('m-date').value;
+      const weightVal = parseFloat(document.getElementById('m-weight').value);
+      const waistRaw = document.getElementById('m-waist').value;
+      const waistVal = waistRaw ? parseFloat(waistRaw) : null;
+
+      if (!dateVal || isNaN(weightVal)) {
+        showToast('Ingresa una fecha y peso válidos', 'error');
+        return;
+      }
+
+      const newEntry = {
+        id: Date.now(),
+        date: dateVal,
+        weight: Math.round(weightVal * 10) / 10,
+        waist: waistVal ? Math.round(waistVal * 10) / 10 : null
+      };
+
+      state.measurements = [...state.measurements, newEntry];
+      document.getElementById('m-weight').value = '';
+      document.getElementById('m-waist').value = '';
+
+      renderKPIs();
+      renderHistory();
+      renderChart();
+      await saveAppDocToCloud();
+      showToast(`Peso guardado en la nube: ${weightVal.toFixed(1)} kg`);
+    });
+
+    window.deleteMeasurement = function(id) {
+      if (state.measurements.length <= 1) {
+        showToast('Debe quedar al menos 1 registro inicial', 'error');
+        return;
+      }
+      openConfirmModal(
+        'Eliminar registro',
+        '¿Estás seguro de eliminar esta medición del historial en la nube?',
+        async () => {
+          state.measurements = state.measurements.filter(m => String(m.id) !== String(id));
+          renderKPIs();
+          renderHistory();
+          if (!document.getElementById('tab-progreso').classList.contains('hidden')) {
+            renderChart();
+          }
+          await saveAppDocToCloud();
+          showToast('Registro eliminado');
+        }
+      );
+    };
+
+    function formatDateShort(iso) {
+      const [y, m, d] = iso.split('-');
+      const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+    }
+
+    function renderHistory() {
+      const sorted = getSortedMeasurements();
+      const tbody = document.getElementById('history-tbody');
+      document.getElementById('records-count').textContent = `${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'}`;
+
+      const reversed = [...sorted].reverse();
+
+      tbody.innerHTML = reversed.map((m, idx) => {
+        const prev = reversed[idx + 1];
+        let diffHTML = '<span class="text-slate-500">—</span>';
+        if (prev) {
+          const diff = m.weight - prev.weight;
+          if (diff < 0) {
+            diffHTML = `<span class="text-emerald-400 font-semibold">${diff.toFixed(1)} kg</span>`;
+          } else if (diff > 0) {
+            diffHTML = `<span class="text-rose-400 font-semibold">+${diff.toFixed(1)} kg</span>`;
+          } else {
+            diffHTML = `<span class="text-slate-400">0.0 kg</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3.5 pr-3 font-medium text-slate-200 whitespace-nowrap">${formatDateShort(m.date)}</td>
+            <td class="py-3.5 px-3 font-bold text-white whitespace-nowrap">${Number(m.weight).toFixed(1)} kg</td>
+            <td class="py-3.5 px-3 text-slate-300 whitespace-nowrap">${m.waist ? `${m.waist} cm` : '<span class="text-slate-500">—</span>'}</td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${diffHTML}</td>
+            <td class="py-3.5 pl-3 text-right">
+              <button onclick="deleteMeasurement('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Eliminar">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons({ nodes: [tbody] });
+    }
+
+    // =====================================================
+    // GRÁFICO INTERACTIVO (Chart.js)
+    // =====================================================
+    function renderChart() {
+      const ctx = document.getElementById('weightChart').getContext('2d');
+      const sorted = getSortedMeasurements();
+
+      const labels = sorted.map(m => formatDateShort(m.date));
+      const weights = sorted.map(m => Number(m.weight));
+      const goalLine = sorted.map(() => GOAL_WEIGHT);
+
+      if (weightChartInstance) {
+        weightChartInstance.destroy();
+      }
+
+      const minVal = Math.min(GOAL_WEIGHT - 2, ...(weights.length ? weights : [GOAL_WEIGHT])) - 1;
+      const maxVal = Math.max(START_WEIGHT + 1, ...(weights.length ? weights : [START_WEIGHT])) + 1;
+
+      weightChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Peso (kg)',
+              data: weights,
+              borderColor: '#06b6d4',
+              backgroundColor: 'rgba(6, 182, 212, 0.15)',
+              borderWidth: 3,
+              pointBackgroundColor: '#22d3ee',
+              pointBorderColor: '#0f172a',
+              pointBorderWidth: 2,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Meta (100.0 kg)',
+              data: goalLine,
+              borderColor: '#10b981',
+              borderWidth: 2,
+              borderDash: [6, 6],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { family: 'Inter', size: 12 } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              padding: 10,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)} kg`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 11 } },
+              grid: { color: 'rgba(51, 65, 85, 0.35)' }
+            },
+            y: {
+              min: Math.floor(minVal),
+              max: Math.ceil(maxVal),
+              ticks: {
+                color: '#94a3b8',
+                font: { family: 'Inter', size: 11 },
+                callback: (val) => `${val} kg`
+              },
+              grid: { color: 'rgba(51, 65, 85, 0.35)' }
+            }
+          }
+        }
+      });
+    }
+
+    // =====================================================
+    // INICIALIZACIÓN
+    // =====================================================
+    function init() {
+      const todayLabel = new Date().toLocaleDateString('es-CL', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      document.getElementById('current-date-label').textContent = todayLabel;
+      document.getElementById('m-date').value = getTodayISO();
+
+      lucide.createIcons();
+      initFirebaseAuth();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
